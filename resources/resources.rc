@@ -1,5 +1,12 @@
 10001 ICON texture/vi.ico
+
 20001 TXT shaders/shader.vs
 20002 TXT shaders/shader.frag
+20003 TXT shaders/lighting.vs
+20004 TXT shaders/lighting.frag
+20005 TXT shaders/lamp.vs
+20006 TXT shaders/lamp.frag
+
+
 30001 PNG texture/container.png
 30002 PNG texture/smile.png

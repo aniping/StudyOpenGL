@@ -4,8 +4,11 @@
 
 #include "Camera.h"
 
+#include <iostream>
+#include <ostream>
+
 Camera::Camera(const glm::vec3 &position, const glm::vec3 &up, GLfloat yaw, GLfloat pitch): Front(glm::vec3(
-    0.0f, 0.0f, -1.0f)), MovementSpeed(SPEED), MouseSensitivity(SENSITIVITY), Zoom(ZOOM)
+                                                                                                0.0f, 0.0f, -1.0f)), MovementSpeed(SPEED), MouseSensitivity(SENSITIVITY), Zoom(ZOOM)
 {
     this->Position = position;
     this->WorldUp = up;
@@ -45,6 +48,7 @@ void Camera::ProcessKeyboard(Camera_Movement direction, GLfloat deltaTime)
     if (direction == RIGHT) {
         this->Position += this->Right * velocity;
     }
+    std::cout << Position.x << " " << Position.y << " " << Position.z << std::endl;
 }
 
 void Camera::ProcessMouseMovement(GLfloat xoffset, GLfloat yoffset, GLboolean constrainPitch)
