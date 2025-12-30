@@ -10,7 +10,8 @@
 #include <GL/glew.h>
 
 
-Shader::Shader(const GLchar *vertexPath, const GLchar *fragmentPath) {
+Shader::Shader(const GLchar *vertexPath, const GLchar *fragmentPath)
+{
     // 1. Retrieve the vertex/fragment source code from filePath
     std::string vertexCode;
     std::string fragmentCode;
@@ -78,7 +79,8 @@ Shader::Shader(const GLchar *vertexPath, const GLchar *fragmentPath) {
     glDeleteShader(fragment);
 }
 
-Shader::Shader(const std::string &vertexTxt, const std::string &fragmentTxt) {
+Shader::Shader(const std::string &vertexTxt, const std::string &fragmentTxt)
+{
     const GLchar *vShaderCode = vertexTxt.c_str();
     const GLchar *fShaderCode = fragmentTxt.c_str();
     // 2. Compile shaders
@@ -121,6 +123,7 @@ Shader::Shader(const std::string &vertexTxt, const std::string &fragmentTxt) {
 }
 
 
-void Shader::Use() const {
+void Shader::Use() const
+{
     glUseProgram(this->Program);
 }

@@ -33,4 +33,4 @@ inline EmbeddedFile GetEmbeddedFile(const int resourceId, const char *type) {
     };
 }
 
-#endif //EMBEDDEDFILE_H
+#endif // EMBEDDEDFILE_H
