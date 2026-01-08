@@ -10,5 +10,9 @@
 
 [版本 GLM 0.9.5.0] https://github.com/g-truc/glm/releases?page=4
 
+set PATH=C:\Program Files\JetBrains\CLion 2024.3.4\bin\mingw\bin;%PATH%
 
+cmake .. -G "MinGW Makefiles"
+
+mingw32-make -j8
 

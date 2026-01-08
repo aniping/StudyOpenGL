@@ -13,12 +13,14 @@ include_directories(
         third-part/glew-2.3.0/include
         third-part/glfw-3.4.bin.WIN64/include
         third-part/Simple-OpenGL-Image-Library/inc
+        third-part/assimp-6.0.2/include
 )
 
 link_directories(
         third-part/glew-2.3.0/lib/Release/x64
         third-part/glfw-3.4.bin.WIN64/lib-mingw-w64
         third-part/Simple-OpenGL-Image-Library/lib
+        third-part/assimp-6.0.2/lib
 )
 
 add_executable(
@@ -26,6 +28,8 @@ add_executable(
         src/main.cpp
         src/Shader.cpp
         src/Camera.cpp
+        src/Mesh.cpp
+        src/Model.cpp
 )
 
 if (WIN32)
@@ -48,6 +52,7 @@ target_link_libraries(
         glew32s
         soil
         opengl32
+        assimp.dll
 )
 
 # 隐藏黑窗口

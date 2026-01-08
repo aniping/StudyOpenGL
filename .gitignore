@@ -1,2 +1,5 @@
 /cmake-build-debug/
 /.idea
+/build/libassimp-6.dll
+/build/nanosuit.mtl
+/build/nanosuit.obj

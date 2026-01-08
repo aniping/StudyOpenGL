@@ -6,6 +6,8 @@
 20004 TXT shaders/lighting.frag
 20005 TXT shaders/lamp.vs
 20006 TXT shaders/lamp.frag
+20007 TXT shaders/model_loading.vs
+20008 TXT shaders/model_loading.frag
 
 
 30001 PNG texture/container.png
