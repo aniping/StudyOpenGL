@@ -69,6 +69,7 @@ int main()
     // Initialize GLEW to set up the OpenGL Function pointers
     glewExperimental = GL_TRUE;
     glewInit();
+    glGetError(); // Debug GLEW bug fix
 
     // Define the viewport dimensions
     glViewport(0, 0, screenWidth, screenHeight);
@@ -208,13 +209,13 @@ int main()
 
     // Cube map (Skybox)
     std::vector<int> faces = {30010, 30011, 30012, 30013, 30014, 30015};
-    const GLuint cubeMapTexture = LoadCubeMap(faces);
+    const GLuint skyboxTexture = LoadCubeMap(faces);
 
 
     // Draw as wireframe
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
-    Model ourModel("nanosuit.obj");
+    Model nanosuit("nanosuit/nanosuit.obj");
 
     // Game loop
     while (!glfwWindowShouldClose(window)) {
@@ -241,17 +242,12 @@ int main()
         glUniformMatrix4fv(glGetUniformLocation(shader.Program, "view"), 1, GL_FALSE, glm::value_ptr(view));
         glUniformMatrix4fv(glGetUniformLocation(shader.Program, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
         glUniform3f(glGetUniformLocation(shader.Program, "cameraPos"), camera.Position.x, camera.Position.y, camera.Position.z);
-        // Cubes
-        glBindVertexArray(cubeVAO);
-        glBindTexture(GL_TEXTURE_CUBE_MAP, cubeMapTexture);
-        glDrawArrays(GL_TRIANGLES, 0, 36);
-        glBindVertexArray(0);
 
-        glm::mat4 model2;
-        model2 = glm::translate(model2, glm::vec3(0.0f, -1.75f, 0.0f)); // Translate it down a bit so it's at the center of the scene
-        model2 = glm::scale(model2, glm::vec3(0.2f, 0.2f, 0.2f));	// It's a bit too big for our scene, so scale it down
-        glUniformMatrix4fv(glGetUniformLocation(shader.Program, "model"), 1, GL_FALSE, glm::value_ptr(model2));
-        ourModel.Draw(shader);
+        glActiveTexture(GL_TEXTURE3); // We already have 3 texture units active (in this shader) so set the skybox as the 4th texture unit (texture units are 0 based so index number 3)
+        glUniform1i(glGetUniformLocation(shader.Program, "skybox"), 3);
+        // Now draw the nanosuit
+        glBindTexture(GL_TEXTURE_CUBE_MAP, skyboxTexture);
+        nanosuit.Draw(shader);
 
         // Draw skybox as last
         glDepthFunc(GL_LEQUAL);  // Change depth function so depth test passes when values are equal to depth buffer's content
@@ -261,7 +257,9 @@ int main()
         glUniformMatrix4fv(glGetUniformLocation(skyboxShader.Program, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
         // skybox cube
         glBindVertexArray(skyboxVAO);
-        glBindTexture(GL_TEXTURE_CUBE_MAP, cubeMapTexture);
+        glActiveTexture(GL_TEXTURE0);
+        glUniform1i(glGetUniformLocation(shader.Program, "skybox"), 0);
+        glBindTexture(GL_TEXTURE_CUBE_MAP, skyboxTexture);
         glDrawArrays(GL_TRIANGLES, 0, 36);
         glBindVertexArray(0);
         glDepthFunc(GL_LESS); // Set depth function back to default

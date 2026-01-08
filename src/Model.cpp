@@ -4,6 +4,7 @@
 
 #include "Model.h"
 
+
 GLint TextureFromFile(const char* path, std::string directory)
 {
     //Generate texture ID and load texture data
