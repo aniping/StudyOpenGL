@@ -48,7 +48,6 @@ void Camera::ProcessKeyboard(Camera_Movement direction, GLfloat deltaTime)
     if (direction == RIGHT) {
         this->Position += this->Right * velocity;
     }
-    std::cout << Position.x << " " << Position.y << " " << Position.z << std::endl;
 }
 
 void Camera::ProcessMouseMovement(GLfloat xoffset, GLfloat yoffset, GLboolean constrainPitch)
