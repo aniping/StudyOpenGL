@@ -231,14 +231,13 @@ int main()
 
 
         // Draw skybox first
-        glDepthMask(GL_FALSE); // Remember to turn depth writing off
+        glDepthFunc(GL_LEQUAL);
         skyboxShader.Use();
         glm::mat4 view = glm::mat4(glm::mat3(camera.GetViewMatrix()));
         // Remove any translation component of the view matrix
         glm::mat4 projection = glm::perspective(camera.Zoom, (float) screenWidth / (float) screenHeight, 0.1f, 100.0f);
         glUniformMatrix4fv(glGetUniformLocation(skyboxShader.Program, "view"), 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(glGetUniformLocation(skyboxShader.Program, "projection"), 1, GL_FALSE,
-                           glm::value_ptr(projection));
+        glUniformMatrix4fv(glGetUniformLocation(skyboxShader.Program, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
         // skybox cube
         glBindVertexArray(skyboxVAO);
         glActiveTexture(GL_TEXTURE0);
@@ -246,7 +245,7 @@ int main()
         glBindTexture(GL_TEXTURE_CUBE_MAP, cubeMapTexture);
         glDrawArrays(GL_TRIANGLES, 0, 36);
         glBindVertexArray(0);
-        glDepthMask(GL_TRUE);
+        glDepthFunc(GL_LESS);
 
         // Then draw scene as normal
         shader.Use();
