@@ -8,9 +8,20 @@
 20006 TXT shaders/lamp.frag
 20007 TXT shaders/model_loading.vs
 20008 TXT shaders/model_loading.frag
+20009 TXT shaders/advanced.vs
+20010 TXT shaders/advanced.frag
+20011 TXT shaders/skybox.vs
+20012 TXT shaders/skybox.frag
 
 
 30001 PNG texture/container.png
 30002 PNG texture/smile.png
 30003 PNG texture/container2.png
 30004 PNG texture/container2_specular.png
+
+30010 PNG texture/right.jpg
+30011 PNG texture/left.jpg
+30012 PNG texture/top.jpg
+30013 PNG texture/bottom.jpg
+30014 PNG texture/back.jpg
+30015 PNG texture/front.jpg
