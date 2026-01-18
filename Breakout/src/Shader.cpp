@@ -60,8 +60,9 @@ void Shader::SetFloat(const GLchar *name, GLfloat value, GLboolean useShader)
 }
 void Shader::SetInteger(const GLchar *name, GLint value, GLboolean useShader)
 {
-    if (useShader)
+    if (useShader) {
         this->Use();
+    }
     glUniform1i(glGetUniformLocation(this->ID, name), value);
 }
 void Shader::SetVector2f(const GLchar *name, GLfloat x, GLfloat y, GLboolean useShader)
