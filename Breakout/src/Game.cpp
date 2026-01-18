@@ -6,25 +6,26 @@
 ** Creative Commons, either version 4 of the License, or (at your
 ** option) any later version.
 ******************************************************************/
-#include "game.h"
+#include "Game.h"
 #include "ResourceManager.h"
 #include "SpriteRenderer.h"
 #include "GameObject.h"
 #include "BallObject.h"
 #include "ParticleGenerator.h"
+#include "PostProcessor.h"
 
 
 // Game-related State data
-SpriteRenderer    *Renderer;
-GameObject        *Player;
-BallObject        *Ball;
+SpriteRenderer *Renderer;
+GameObject *Player;
+BallObject *Ball;
 ParticleGenerator *Particles;
-
+PostProcessor *Effects;
+GLfloat ShakeTime = 0.0f;
 
 Game::Game(GLuint width, GLuint height)
-	: State(GAME_ACTIVE), Keys(), Width(width), Height(height)
+    : State(GAME_ACTIVE), Keys(), Width(width), Height(height)
 {
-
 }
 
 Game::~Game()
@@ -33,6 +34,7 @@ Game::~Game()
     delete Player;
     delete Ball;
     delete Particles;
+    delete Effects;
 }
 
 void Game::Init()
@@ -40,6 +42,7 @@ void Game::Init()
     // Load shaders
     ResourceManager::LoadShader("shaders/sprite.vs", "shaders/sprite.frag", nullptr, "sprite");
     ResourceManager::LoadShader("shaders/particle.vs", "shaders/particle.frag", nullptr, "particle");
+    ResourceManager::LoadShader("shaders/post_processing.vs", "shaders/post_processing.frag", nullptr, "postprocessing");
     // Configure shaders
     glm::mat4 projection = glm::ortho(0.0f, static_cast<GLfloat>(this->Width), static_cast<GLfloat>(this->Height), 0.0f, -1.0f, 1.0f);
     ResourceManager::GetShader("sprite").Use().SetInteger("sprite", 0);
@@ -56,11 +59,16 @@ void Game::Init()
     // Set render-specific controls
     Renderer = new SpriteRenderer(ResourceManager::GetShader("sprite"));
     Particles = new ParticleGenerator(ResourceManager::GetShader("particle"), ResourceManager::GetTexture("particle"), 500);
+    Effects = new PostProcessor(ResourceManager::GetShader("postprocessing"), this->Width, this->Height);
     // Load levels
-    GameLevel one; one.Load("levels/one.lvl", this->Width, this->Height * 0.5);
-    GameLevel two; two.Load("levels/two.lvl", this->Width, this->Height * 0.5);
-    GameLevel three; three.Load("levels/three.lvl", this->Width, this->Height * 0.5);
-    GameLevel four; four.Load("levels/four.lvl", this->Width, this->Height * 0.5);
+    GameLevel one;
+    one.Load("levels/one.lvl", this->Width, this->Height * 0.5);
+    GameLevel two;
+    two.Load("levels/two.lvl", this->Width, this->Height * 0.5);
+    GameLevel three;
+    three.Load("levels/three.lvl", this->Width, this->Height * 0.5);
+    GameLevel four;
+    four.Load("levels/four.lvl", this->Width, this->Height * 0.5);
     this->Levels.push_back(one);
     this->Levels.push_back(two);
     this->Levels.push_back(three);
@@ -71,6 +79,10 @@ void Game::Init()
     Player = new GameObject(playerPos, PLAYER_SIZE, ResourceManager::GetTexture("paddle"));
     glm::vec2 ballPos = playerPos + glm::vec2(PLAYER_SIZE.x / 2 - BALL_RADIUS, -BALL_RADIUS * 2);
     Ball = new BallObject(ballPos, BALL_RADIUS, INITIAL_BALL_VELOCITY, ResourceManager::GetTexture("face"));
+
+    // Effects->Shake = GL_TRUE;
+    //Effects->Confuse = GL_TRUE;
+    //Effects->Chaos = GL_TRUE;
 }
 
 void Game::Update(GLfloat dt)
@@ -81,6 +93,12 @@ void Game::Update(GLfloat dt)
     this->DoCollisions();
     // Update particles
     Particles->Update(dt, *Ball, 2, glm::vec2(Ball->Radius / 2));
+    // Reduce shake time
+    if (ShakeTime > 0.0f) {
+        ShakeTime -= dt;
+        if (ShakeTime <= 0.0f)
+            Effects->Shake = GL_FALSE;
+    }
     // Check loss condition
     if (Ball->Position.y >= this->Height) // Did ball reach bottom edge?
     {
@@ -92,37 +110,33 @@ void Game::Update(GLfloat dt)
 
 void Game::ProcessInput(GLfloat dt)
 {
-    if (this->State == GAME_ACTIVE)
-    {
+    if (this->State == GAME_ACTIVE) {
         GLfloat velocity = PLAYER_VELOCITY * dt;
         // Move playerboard
-        if (this->Keys[GLFW_KEY_A])
-        {
-            if (Player->Position.x >= 0)
-            {
+        if (this->Keys[GLFW_KEY_A]) {
+            if (Player->Position.x >= 0) {
                 Player->Position.x -= velocity;
                 if (Ball->Stuck)
                     Ball->Position.x -= velocity;
             }
         }
-        if (this->Keys[GLFW_KEY_D])
-        {
-            if (Player->Position.x <= this->Width - Player->Size.x)
-            {
+        if (this->Keys[GLFW_KEY_D]) {
+            if (Player->Position.x <= this->Width - Player->Size.x) {
                 Player->Position.x += velocity;
                 if (Ball->Stuck)
                     Ball->Position.x += velocity;
             }
         }
         if (this->Keys[GLFW_KEY_SPACE])
-            Ball->Stuck = false;
+            Ball->Stuck = GL_FALSE;
     }
 }
 
 void Game::Render()
 {
-    if (this->State == GAME_ACTIVE)
-    {
+    if (this->State == GAME_ACTIVE) {
+        // Begin rendering to postprocessing quad
+        Effects->BeginRender();
         // Draw background
         Renderer->DrawSprite(ResourceManager::GetTexture("background"), glm::vec2(0, 0), glm::vec2(this->Width, this->Height), 0.0f);
         // Draw level
@@ -133,6 +147,10 @@ void Game::Render()
         Particles->Draw();
         // Draw ball
         Ball->Draw(*Renderer);
+        // End rendering to postprocessing quad
+        Effects->EndRender();
+        // Render postprocessing quad
+        Effects->Render(glfwGetTime());
     }
 }
 
@@ -153,28 +171,35 @@ void Game::ResetPlayer()
     // Reset player/ball stats
     Player->Size = PLAYER_SIZE;
     Player->Position = glm::vec2(this->Width / 2 - PLAYER_SIZE.x / 2, this->Height - PLAYER_SIZE.y);
-    Ball->Reset(Player->Position + glm::vec2(PLAYER_SIZE.x / 2 - BALL_RADIUS, -(BALL_RADIUS * 2)), INITIAL_BALL_VELOCITY);
+    Ball->Reset(Player->Position + glm::vec2(PLAYER_SIZE.x / 2 - BALL_RADIUS, -(BALL_RADIUS * 2)),
+                INITIAL_BALL_VELOCITY);
 }
-
 
 
 // Collision detection
 GLboolean CheckCollision(GameObject &one, GameObject &two);
+
 Collision CheckCollision(BallObject &one, GameObject &two);
+
 Direction VectorDirection(glm::vec2 closest);
 
 void Game::DoCollisions()
 {
-    for (GameObject &box : this->Levels[this->Level].Bricks)
-    {
-        if (!box.Destroyed)
-        {
+    for (GameObject &box: this->Levels[this->Level].Bricks) {
+        if (!box.Destroyed) {
             Collision collision = CheckCollision(*Ball, box);
             if (std::get<0>(collision)) // If collision is true
             {
                 // Destroy block if not solid
-                if (!box.IsSolid)
+                if (!box.IsSolid) {
                     box.Destroyed = GL_TRUE;
+                    ShakeTime = 0.05f;
+                    Effects->Shake = GL_TRUE;
+                } else {
+                    // if block is solid, enable shake effect
+                    ShakeTime = 0.1f;
+                    Effects->Shake = GL_TRUE;
+                }
                 // Collision resolution
                 Direction dir = std::get<1>(collision);
                 glm::vec2 diff_vector = std::get<2>(collision);
@@ -187,8 +212,7 @@ void Game::DoCollisions()
                         Ball->Position.x += penetration; // Move ball to right
                     else
                         Ball->Position.x -= penetration; // Move ball to left;
-                }
-                else // Vertical collision
+                } else // Vertical collision
                 {
                     Ball->Velocity.y = -Ball->Velocity.y; // Reverse vertical velocity
                     // Relocate
@@ -203,8 +227,7 @@ void Game::DoCollisions()
     }
     // Also check collisions for player pad (unless stuck)
     Collision result = CheckCollision(*Ball, *Player);
-    if (!Ball->Stuck && std::get<0>(result))
-    {
+    if (!Ball->Stuck && std::get<0>(result)) {
         // Check where it hit the board, and change velocity based on where it hit the board
         GLfloat centerBoard = Player->Position.x + Player->Size.x / 2;
         GLfloat distance = (Ball->Position.x + Ball->Radius) - centerBoard;
@@ -214,7 +237,8 @@ void Game::DoCollisions()
         glm::vec2 oldVelocity = Ball->Velocity;
         Ball->Velocity.x = INITIAL_BALL_VELOCITY.x * percentage * strength;
         //Ball->Velocity.y = -Ball->Velocity.y;
-        Ball->Velocity = glm::normalize(Ball->Velocity) * glm::length(oldVelocity); // Keep speed consistent over both axes (multiply by length of old velocity, so total strength is not changed)
+        Ball->Velocity = glm::normalize(Ball->Velocity) * glm::length(oldVelocity);
+        // Keep speed consistent over both axes (multiply by length of old velocity, so total strength is not changed)
         // Fix sticky paddle
         Ball->Velocity.y = -1 * abs(Ball->Velocity.y);
     }
@@ -224,10 +248,10 @@ GLboolean CheckCollision(GameObject &one, GameObject &two) // AABB - AABB collis
 {
     // Collision x-axis?
     bool collisionX = one.Position.x + one.Size.x >= two.Position.x &&
-        two.Position.x + two.Size.x >= one.Position.x;
+                      two.Position.x + two.Size.x >= one.Position.x;
     // Collision y-axis?
     bool collisionY = one.Position.y + one.Size.y >= two.Position.y &&
-        two.Position.y + two.Size.y >= one.Position.y;
+                      two.Position.y + two.Size.y >= one.Position.y;
     // Collision only if on both axes
     return collisionX && collisionY;
 }
@@ -247,7 +271,8 @@ Collision CheckCollision(BallObject &one, GameObject &two) // AABB - Circle coll
     // Now retrieve vector between center circle and closest point AABB and check if length < radius
     difference = closest - center;
 
-    if (glm::length(difference) < one.Radius) // not <= since in that case a collision also occurs when object one exactly touches object two, which they are at the end of each collision resolution stage.
+    if (glm::length(difference) < one.Radius)
+        // not <= since in that case a collision also occurs when object one exactly touches object two, which they are at the end of each collision resolution stage.
         return std::make_tuple(GL_TRUE, VectorDirection(difference), difference);
     else
         return std::make_tuple(GL_FALSE, UP, glm::vec2(0, 0));
@@ -257,21 +282,19 @@ Collision CheckCollision(BallObject &one, GameObject &two) // AABB - Circle coll
 Direction VectorDirection(glm::vec2 target)
 {
     glm::vec2 compass[] = {
-        glm::vec2(0.0f, 1.0f),	// up
-        glm::vec2(1.0f, 0.0f),	// right
-        glm::vec2(0.0f, -1.0f),	// down
-        glm::vec2(-1.0f, 0.0f)	// left
+        glm::vec2(0.0f, 1.0f), // up
+        glm::vec2(1.0f, 0.0f), // right
+        glm::vec2(0.0f, -1.0f), // down
+        glm::vec2(-1.0f, 0.0f) // left
     };
     GLfloat max = 0.0f;
     GLuint best_match = -1;
-    for (GLuint i = 0; i < 4; i++)
-    {
+    for (GLuint i = 0; i < 4; i++) {
         GLfloat dot_product = glm::dot(glm::normalize(target), compass[i]);
-        if (dot_product > max)
-        {
+        if (dot_product > max) {
             max = dot_product;
             best_match = i;
         }
     }
-    return (Direction)best_match;
+    return (Direction) best_match;
 }
