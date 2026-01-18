@@ -24,7 +24,7 @@
 #include <SOIL/SOIL.h>
 
 // Properties
-constexpr GLuint screenWidth = 800, screenHeight = 600;
+constexpr GLuint screenWidth = 1920, screenHeight = 1080;
 
 // Function prototypes
 void key_callback(GLFWwindow *window, int key, int scancode, int action, int mode);
@@ -312,6 +312,10 @@ void Do_Movement()
         camera.ProcessKeyboard(LEFT, deltaTime);
     if (keys[GLFW_KEY_D])
         camera.ProcessKeyboard(RIGHT, deltaTime);
+    if (keys[GLFW_KEY_SPACE])
+        camera.ProcessKeyboard(UP, deltaTime);
+    if (keys[GLFW_KEY_LEFT_SHIFT])
+        camera.ProcessKeyboard(DOWN, deltaTime);
 }
 
 // Is called whenever a key is pressed/released via GLFW
